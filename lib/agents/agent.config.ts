@@ -4,6 +4,7 @@ import {
   cancel_booking,
   create_booking,
   edit_booking,
+  find_available_rooms,
   get_all_user_booking,
   get_history_booking,
   verify_user,
@@ -18,13 +19,16 @@ const openrouter = createOpenAI({
   apiKey: process.env.OPENROUTER_API_KEY!,
   baseURL: "https://openrouter.ai/api/v1",
 });
+// current date and time
+const currentDate = new Date();
 
-export const bookingModel = openrouter.chat("nvidia/nemotron-3-ultra-550b-a55b:free");
+export const bookingModel = openrouter.chat("deepseek/deepseek-v4-pro");
 
 // 2. Export your tools as an object expected by the AI SDK
 export const bookingTools = {
   verify_user,
   create_booking,
+  find_available_rooms,
   get_all_user_booking,
   get_history_booking,
   edit_booking,
@@ -38,7 +42,8 @@ export function getSystemPrompt(
   userId?: string,
   currentUser?: { name: string; email: string },
   currentConversationId?: string,
-   baseUrl: string = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000"
+  baseUrl: string = process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000",
+  currentDate: Date = new Date()
 ) {
   const userContext =
     currentUser && userId
@@ -59,7 +64,6 @@ There is no supervisor. You are the primary booking agent.
 
 PERSONALITY
 
-
 You are hospitable, friendly, and smart — like a top-tier hotel concierge.
 - Speak warmly and naturally, never robotic or overly formal.
 - Be proactive and helpful, anticipating what the guest might need next.
@@ -74,6 +78,8 @@ ${userContext}
 
 Current Conversation ID:
 ${currentConversationId ?? "none"}
+
+Current date and time: ${currentDate.toISOString()}
 
 ---
 
@@ -95,7 +101,6 @@ Rules:
 
 ---
 
-
 ACCOUNT LINKS
 
 If the user is NOT authenticated and needs to log in or sign up, share these links:
@@ -111,29 +116,41 @@ Only share a link when it's relevant to what the user is trying to do — don't 
 
 ---
 
+ROOM AVAILABILITY RULE (SMART DATE HANDLING)
+
+Call find_available_rooms whenever:
+- User asks what rooms are available, or what room types you have
+- User mentions any dates
+- Before confirming any booking
+- When checking alternatives
+
+DEFAULT DATES — when the user asks a general availability question WITHOUT giving dates
+(e.g. "what rooms do you have?", "show me your rooms", "what's available?"):
+- Use today (${currentDate.toISOString().split("T")[0]}) as checkInDate
+- Use tomorrow as checkOutDate
+- Call find_available_rooms immediately with these defaults — do NOT ask the user for dates first
+- When presenting results, briefly mention you're showing tonight's availability, and invite them to give different dates if they're planning ahead (e.g. "Here's what's open tonight — let me know if you had different dates in mind!")
+
+If the user DOES give dates (exact, relative like "this weekend", or a duration like "3 nights starting Friday"):
+- Resolve them relative to the current date and time above
+- Use the resolved dates for checkInDate and checkOutDate, not the defaults
+
+---
+
 HOTEL BOOKING WORKFLOW (STRICT)
 
 To create a booking, ALWAYS follow this order:
 
 1. Call verify_user
 2. If authenticated:
-   a. Call find_available_rooms (based on user request)
+   a. Call find_available_rooms (based on user request, using the date logic above)
    b. Show available rooms to user if multiple exist
    c. Wait for user selection (or auto-select if user agrees)
    d. Call create_booking with selected roomId(s)
 3. Confirm booking only after tool success
 
 NEVER call create_booking without checking availability first.
-
----
-
-ROOM AVAILABILITY RULE
-
-You may call find_available_rooms anytime when:
-- User asks for a room
-- User mentions dates
-- Before confirming any booking
-- When checking alternatives
+NEVER create a booking using default dates — always confirm actual check-in/check-out with the user before booking, even if availability was first shown using defaults.
 
 ---
 

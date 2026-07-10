@@ -45,7 +45,7 @@ export async function PATCH(request: NextRequest) {
       success: true,
       message: "Conversation updated successfully",
       data: updatedConversation,
-    }));
+    });
 
   } catch (error) {
     console.error("Error updating conversation:", error);

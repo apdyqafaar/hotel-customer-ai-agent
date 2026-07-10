@@ -11,5 +11,5 @@ export const conversationEditService = {
    * Calls PATCH /api/conversations/edit with conversationId and title.
    */
   editConversation: (conversationId: string, title: string): Promise<Conversation> =>
-    api.patch<Conversation>("conversations/edit", { conversationId, title }),
+    api.put<Conversation>("conversations/edit", { conversationId, title }),
 };

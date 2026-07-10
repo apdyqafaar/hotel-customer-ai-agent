@@ -28,34 +28,32 @@ export function useConversations(userId:string) {
 
 
 /**
- * React Query hook for creating new conversations.
+ * React Query hook for creating new conversations and deleting conversations.
  * Uses the existing QueryClient / QueryProvider from lib/query/.
  */
 export function useNewConversation() {
   const queryClient = useQueryClient();
 
-  const mutation = useMutation<Conversation, Error, { userId: string; agentId?: string }>(
-    {
-      mutationFn: ({ userId, agentId }) =>
-        conversationService.createNewConversation(userId, agentId),
-      onSuccess: () => {
-        // Invalidate and refetch conversations list when a new conversation is created
-        queryClient.invalidateQueries({ queryKey: ["conversations"] });
-        
-      },
-      onError: (error) => {
-        toast.error(error.message||"Failed to create new conversation")
-        console.error("Error creating new conversation:", error);
-      },
+  const createMutation = useMutation<Conversation, Error, { userId: string; agentId?: string }>({
+    mutationFn: ({ userId, agentId }) =>
+      conversationService.createNewConversation(userId, agentId),
+    onSuccess: () => {
+      // Invalidate and refetch conversations list when a new conversation is created
+      queryClient.invalidateQueries({ queryKey: ["conversations"] });
+
     },
-  );
+    onError: (error) => {
+      toast.error(error.message||"Failed to create new conversation")
+      console.error("Error creating new conversation:", error);
+    },
+  });
 
   return {
-    createNewConversation: mutation.mutate,
-    isCreating: mutation.isPending,
-    isSuccess: mutation.isSuccess,
-    isError: mutation.isError,
-    error: mutation.error,
-    createdConversation: mutation.data,
+    createNewConversation: createMutation.mutate,
+    isCreating: createMutation.isPending,
+    isSuccess: createMutation.isSuccess,
+    isError: createMutation.isError,
+    error: createMutation.error,
+    createdConversation: createMutation.data,
   };
 }

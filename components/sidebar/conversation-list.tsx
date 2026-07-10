@@ -1,84 +1,75 @@
-import { Suspense } from "react";
-import {
-  SidebarGroup,
-  SidebarGroupContent,
-  SidebarGroupLabel,
-  SidebarMenu,
-  SidebarMenuItem,
-} from "@/components/ui/sidebar";
-import { MessagesSquare } from "lucide-react";
-import { getUserConversations } from "@/app/actions/conversation.actions";
-import { ConversationLink } from "./conversationLinks";
+"use client";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useConversations } from "@/lib/hooks/use-conversations";
+import { ConversationListItem } from "./conversation-list-item";
+import { Skeleton } from "@/components/ui/skeleton";
 
-export function ConversationList() {
-  return (
-    <Suspense fallback={<ConversationListSkeleton />}>
-      <ConversationListContent />
-    </Suspense>
+export function ConversationList({userId}:{userId:string}) {
+  const searchParams = useSearchParams();
+  const selectedConversationId = searchParams.get("conversation");
+  const { conversations, isLoading, isError, error } = useConversations(
+    userId ?? ""
   );
-}
 
-async function ConversationListContent() {
-  const {conversations} = await getUserConversations({});
+  const [selectedConversationIdState, setSelectedConversationIdState] = useState<
+    string | null
+  >(selectedConversationId || null);
+
+  // Update selected conversation state when URL params change
+  useEffect(() => {
+    setSelectedConversationIdState(searchParams.get("conversation") || null);
+  }, [searchParams]);
+
+  const handleSelectConversation = (conversationId: string) => {
+    setSelectedConversationIdState(conversationId);
+  };
+
+  if (isLoading) {
+    return (
+      <div className="space-y-2 p-2">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <Skeleton key={i} className="h-14 w-full rounded-lg" />
+        ))}
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="p-4 text-center text-sm text-destructive">
+        <p>Error loading conversations</p>
+        <p className="text-xs mt-1 text-muted-foreground">
+          {error?.message || "Please try again later"}
+        </p>
+      </div>
+    );
+  }
 
   if (!conversations || conversations.length === 0) {
-    return <EmptyState />;
+    return (
+      <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
+        <div className="size-12 rounded-full bg-muted/50 flex items-center justify-center mb-4">
+          <span className="text-2xl">💬</span>
+        </div>
+        <h3 className="font-medium text-sm mb-1">No conversations yet</h3>
+        <p className="text-xs text-muted-foreground max-w-[200px]">
+          Start a new conversation to get help with your hotel needs
+        </p>
+      </div>
+    );
   }
 
   return (
-    <SidebarGroup>
-      <SidebarGroupLabel>Conversations</SidebarGroupLabel>
-      <SidebarGroupContent>
-        <SidebarMenu>
-          {conversations.map((conversation) => (
-            <SidebarMenuItem key={conversation.id}>
-              <ConversationLink
-                id={conversation.id}
-                title={conversation.title}
-              />
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
-  );
-}
-
-function ConversationListSkeleton() {
-  return (
-    <SidebarGroup>
-      <SidebarGroupLabel>Conversations</SidebarGroupLabel>
-      <SidebarGroupContent>
-        <SidebarMenu>
-          {Array.from({ length: 5 }).map((_, i) => (
-            <SidebarMenuItem key={i}>
-              <div className="flex items-center gap-2 px-2 py-1.5">
-                <div className="size-4 rounded bg-sidebar-accent animate-pulse" />
-                <div className="h-3 flex-1 rounded bg-sidebar-accent animate-pulse" />
-              </div>
-            </SidebarMenuItem>
-          ))}
-        </SidebarMenu>
-      </SidebarGroupContent>
-    </SidebarGroup>
-  );
-}
-
-function EmptyState() {
-  return (
-    <div className="flex flex-col items-center justify-center gap-3 px-4 py-10 text-center">
-      <div className="animate-pulse rounded-full bg-sidebar-accent p-3">
-        <MessagesSquare className="size-6 text-sidebar-accent-foreground/60" />
-      </div>
-
-      <div className="space-y-1">
-        <p className="text-sm font-medium text-sidebar-foreground">
-          No conversations yet
-        </p>
-        <p className="text-xs text-sidebar-foreground/50 leading-relaxed">
-          Start chatting with the Customer AI Agent
-        </p>
-      </div>
+    <div className="flex-1 min-h-0  overflow-y-auto space-y-1 p-2">
+      {conversations.map((conversation) => (
+        <ConversationListItem
+          key={conversation.id}
+          conversation={conversation}
+          isSelected={selectedConversationIdState === conversation.id}
+          onSelect={handleSelectConversation}
+        />
+      ))}
     </div>
   );
 }

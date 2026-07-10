@@ -20,5 +20,13 @@ export const conversationService = {
   createNewConversation: (userId: string, agentId:string="cohera-mini"): Promise<Conversation> =>{
    return api.post<Conversation>("conversations/new", { userId, agentId})
   },
-    
+
+  /**
+   * Delete a conversation.
+   * Calls DELETE /api/conversations with conversationId in body.
+   */
+  deleteConversation: (conversationId: string): Promise<void> => {
+    return api.delete<void>("conversations", { data: { conversationId } });
+  },
+
 };

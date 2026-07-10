@@ -79,7 +79,7 @@ export default async function AppSidebar() {
 
         {/* Conversation List */}
         {session?.user ? (
-          <ConversationList />
+          <ConversationList userId={session.user.id} />
         ):(
           <GuestNotice  />
         )}
@@ -97,16 +97,6 @@ export default async function AppSidebar() {
                       <CalendarDays className="size-4 shrink-0 text-primary" />
                       <span className="font-medium text-sidebar-foreground">
                         View your bookings
-                      </span>
-                    </Link>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-                <SidebarMenuItem>
-                  <SidebarMenuButton asChild>
-                    <Link href="/chat/profile">
-                      <User className="size-4 shrink-0 text-primary" />
-                      <span className="font-medium text-sidebar-foreground">
-                        Profile
                       </span>
                     </Link>
                   </SidebarMenuButton>

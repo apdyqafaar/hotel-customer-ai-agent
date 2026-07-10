@@ -8,7 +8,7 @@ import { MessageForm } from "@/components/chat/message-form";
 import { useParams } from "next/navigation";
 import { useChatMessages } from "@/lib/hooks/use-chat-messages";
 
-export default function ChatAre({initialMessages}:{initialMessages:UIMessage[]}) {
+export default function ChatArea({initialMessages}:{initialMessages:UIMessage[]}) {
 const params = useParams<{ id: string }>();
   const id = params.id;
 
@@ -47,7 +47,7 @@ const params = useParams<{ id: string }>();
   
   return (
     <div className="flex flex-col w-full  px-4 md:px-5 py-24  stretch">
-      <MessagesList messages={messages} className="mb-24" />
+      <MessagesList messages={messages} status={status} className="mb-24" />
       <div className="fixed bottom-0 left-0 right-0 w-full  p-4">
         <div className=" flex items-center justify-center">
           <MessageForm

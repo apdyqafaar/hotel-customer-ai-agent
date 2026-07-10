@@ -14,7 +14,8 @@ export class SaveChatActions {
   ): Promise<{ saved: number; messageIds: string[] }> {
     const messageIds: string[] = [];
     let saved = 0;
-
+  
+    // console.log("saveChat",newMessages)
     // Verify conversation exists and user has access
     const conversation = await ConversationActions.getById(conversationId, userId);
     if (!conversation) {
@@ -43,6 +44,7 @@ export class SaveChatActions {
     // Format messages for database storage
     for (const msg of messagesToSave) {
       // console.log("single msg to save", msg)
+      const text=msg.parts.map((p:any)=>(p.type==="text"?p.text:"")).join()
       try {
       
         // Map UI message format to database format
@@ -50,7 +52,7 @@ export class SaveChatActions {
           id: msg.id,
           conversationId,
           role: msg.role as "user" | "assistant" | "system" | "tool",
-          content:msg.parts.filter((p: any) => p.type === "text")[0]?.text as string || "",
+          content:text as string || "",
           metadata: msg.metadata ? JSON.stringify(msg.metadata) : null,
           toolCalls: msg.toolCalls ? JSON.stringify(msg.toolCalls) : null,
           toolResults: msg.toolResults ? JSON.stringify(msg.toolResults) : null,

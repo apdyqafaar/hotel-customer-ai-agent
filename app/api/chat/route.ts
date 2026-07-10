@@ -77,36 +77,37 @@ export async function POST(req: Request) {
 
 
   // 2. Stream the response using dynamic user credentials/context
-  const result =  streamText({
+  const result =  await streamText({
     model: bookingModel,
     system: getSystemPrompt(userId, currentUser,conversationId),
     messages: await convertToModelMessages(validatedMessages),
     tools: bookingTools,
     toolChoice: "auto",
     stopWhen: stepCountIs(10), 
-  });
 
-  result.consumeStream();
+  });
 
   return result.toUIMessageStreamResponse({
     originalMessages: validatedMessages,
     generateMessageId: createIdGenerator({ prefix: "_msg", size: 16 }),
-    onFinish: async ({ messages }) => {
+   
+    onFinish: async ({ messages:messagesToSave }) => {
       try {
-            console.log("messages to save length",messages.length);
+            // console.log("messages to save length",messages.length);
+            // console.log("finishReason",finishReason);
        if(userId && (conversationId && conversationId!=="gust")){
-         
+          
         const result = await SaveChatActions.saveChat(
           conversationId,
           userId,
-          messages
+          messagesToSave
         );
         console.log("Successfully saved", result.saved, "messages to database");
      
 
       //  update title if conversation is new
-      if(messages.length>1 && messages.length<3){
-           await updateConversationTitle(conversationId, userId, messages)
+      if(messagesToSave.length>1 && messagesToSave.length<3){
+           await updateConversationTitle(conversationId, userId, messagesToSave)
       }
         await ConversationActions.update(conversationId, userId, {updatedAt:new Date()})
           }

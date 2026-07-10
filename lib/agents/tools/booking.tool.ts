@@ -81,6 +81,7 @@ export const find_available_rooms = tool({
 
   execute: async ({ type, checkInDate, checkOutDate, guests }) => {
     try {
+      console.log("find_available_rooms....");
       const checkIn = new Date(checkInDate);
       const checkOut = new Date(checkOutDate);
 
@@ -94,7 +95,7 @@ export const find_available_rooms = tool({
     )
   );
 
-      const allRooms = await query;
+     
 
       // 2. Find booked rooms with overlapping dates
       const bookedRooms = await db
@@ -114,7 +115,7 @@ export const find_available_rooms = tool({
       const bookedRoomIds = new Set(bookedRooms.map((b) => b.roomId));
 
       // 3. Filter available rooms
-      const available = allRooms.filter(
+      const available = query.filter(
         (room) => !bookedRoomIds.has(room.id)
       );
 
@@ -122,6 +123,9 @@ export const find_available_rooms = tool({
       const filtered = guests
         ? available.filter((r) => r.maxGuests >= guests)
         : available;
+
+
+        console.log(`Available rooms found: ${filtered.length} for type: ${type || "any"} and guests: ${guests || "any"}`)
 
       return {
         success: true,

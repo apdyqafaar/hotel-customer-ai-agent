@@ -56,12 +56,14 @@ export async function updateConversationTitle(
 
       Return only the title string.`,
     });
-    console.log("Updated conversation title: ", titleResult.newTitle)
 
-      await ConversationActions.update(conversationId, userId, {title:titleResult.newTitle,updatedAt:new Date()})
+    const validatedTitle = TitleUpdateSchema.parse(titleResult);
+    console.log("Updated conversation title: ", validatedTitle.newTitle)
+
+      await ConversationActions.update(conversationId, userId, {title:validatedTitle.newTitle,updatedAt:new Date()})
 
   } catch (error) {
     console.error("Error updating conversation title:", error);
-       throw new Error("Error updating conversation titl");
+       throw new Error("Error updating conversation title");
   }
 }
